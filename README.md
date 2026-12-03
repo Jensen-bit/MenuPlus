@@ -2,7 +2,7 @@
 
 A native macOS menu bar app (SwiftUI + AppKit) for system stats, clipboard history, window snapping and more.
 
-**Home:** CPU / memory / disk rings, battery, network and GPU at a glance, then toggles for Window Manager, Clipboard History, Keyboard Cleaning and Prevent Sleep (15m, 30m, 1h, 2h, 4h or until you turn it off), plus display brightness.
+**Home:** CPU / memory / disk rings, network and GPU at a glance, then toggles for Window Manager, Clipboard History, Keyboard Cleaning and Prevent Sleep (15m, 30m, 1h, 2h, 4h or until you turn it off).
 
 **Apps:** every app you have open, with its icon, window count, CPU and memory use. Click one to switch to it, hide or quit it from its row, or use Hide others / Quit others. You can sort by name, CPU or memory and search the list.
 
@@ -37,7 +37,6 @@ When you rebuild, `build.sh` clears the old Accessibility entry for you, because
 
 ## Notes
 
-- **External monitor brightness:** hardware (DDC) control uses the free `m1ddc` tool on Apple silicon (`brew install m1ddc`). Without it, external displays use software dimming. "Reset dimming" in Settings undoes it.
 - **Temperatures** use Apple silicon's sensor service. Intel Macs show usage stats but no temperatures.
 - **Disk Clean** permanently deletes the caches, logs and Trash contents you tick. Large files are moved to the Trash instead. Nothing is touched until you review the list and confirm.
 - Everything stays on your Mac in `~/Library/Application Support/Menu+`.

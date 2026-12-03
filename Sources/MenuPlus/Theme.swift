@@ -64,7 +64,6 @@ final class AppSettings: ObservableObject {
     @Published var keepDisplayAwake: Bool { didSet { defaults.set(keepDisplayAwake, forKey: "keepDisplayAwake") } }
     @Published var awakeMinutes: Int { didSet { defaults.set(awakeMinutes, forKey: "awakeMinutes") } }
     @Published var showRings: Bool { didSet { defaults.set(showRings, forKey: "showRings") } }
-    @Published var showBrightness: Bool { didSet { defaults.set(showBrightness, forKey: "showBrightness") } }
     @Published var glass: Bool { didSet { defaults.set(glass, forKey: "glass") } }
     /// How much colour sits over the blur when glass is on (0 = clearest, 0.8 = nearly solid).
     @Published var glassTint: Double { didSet { defaults.set(glassTint, forKey: "glassTint") } }
@@ -84,7 +83,6 @@ final class AppSettings: ObservableObject {
         keepDisplayAwake = bool("keepDisplayAwake", true)
         awakeMinutes = int("awakeMinutes", 0)
         showRings = bool("showRings", true)
-        showBrightness = bool("showBrightness", true)
         glass = bool("glass", false)
         glassTint = UserDefaults.standard.object(forKey: "glassTint") as? Double ?? 0.3
     }

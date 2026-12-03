@@ -15,7 +15,6 @@ struct MenuPlusApp: App {
                 .environmentObject(monitor)
                 .environmentObject(ClipboardStore.shared)
                 .environmentObject(AwakeManager.shared)
-                .environmentObject(BrightnessManager.shared)
                 .environmentObject(KeyboardCleaner.shared)
                 .environmentObject(LayoutStore.shared)
                 .environmentObject(DiskCleaner.shared)
@@ -51,7 +50,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.setActivationPolicy(.accessory)
         _ = FrontApp.shared
         _ = ClipboardStore.shared
-        _ = BrightnessManager.shared
         _ = AccessStatus.shared
 
         let settings = AppSettings.shared
@@ -70,6 +68,5 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         AwakeManager.shared.stop()
         KeyboardCleaner.shared.stop()
-        CGDisplayRestoreColorSyncSettings()
     }
 }

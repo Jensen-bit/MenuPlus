@@ -2,7 +2,6 @@ import Combine
 import Darwin
 import Foundation
 import IOKit
-import IOKit.ps
 
 struct CoreLoad: Identifiable {
     let id: Int
@@ -26,9 +25,6 @@ private struct Snapshot {
     var memUsed = 0.0, memApp = 0.0, memWired = 0.0, memCompressed = 0.0, memCached = 0.0, swapUsed = 0.0
     var diskTotal = 0.0, diskFree = 0.0, diskRead = 0.0, diskWrite = 0.0
     var netIn = 0.0, netOut = 0.0
-    var battery: Int?
-    var charging = false
-    var onPower = false
     var gpu: Double?
     var temps = TempSummary()
     /// Only CPU was read (menu closed): the rest of the snapshot is empty.
@@ -67,10 +63,6 @@ final class SystemMonitor: ObservableObject {
     @Published var netOutHistory: [Double] = []
     @Published var netSessionIn = 0.0
     @Published var netSessionOut = 0.0
-
-    @Published var battery: Int?
-    @Published var charging = false
-    @Published var onPower = false
 
     @Published var gpu: Double?
     @Published var gpuHistory: [Double] = []
@@ -200,10 +192,6 @@ final class SystemMonitor: ObservableObject {
         push(&netInHistory, s.netIn)
         push(&netOutHistory, s.netOut)
 
-        battery = s.battery
-        charging = s.charging
-        onPower = s.onPower
-
         gpu = s.gpu
         if let g = s.gpu { push(&gpuHistory, g) }
 
@@ -231,7 +219,6 @@ final class SystemMonitor: ObservableObject {
         sampleMemory(&s)
         sampleDisk(&s, elapsed: elapsed)
         sampleNetwork(&s, elapsed: elapsed)
-        sampleBattery(&s)
         s.gpu = Self.readGPU()
         s.temps = TempSummary(readings: tempReader.read())
         return s
@@ -375,19 +362,6 @@ final class SystemMonitor: ObservableObject {
             }
         }
         lastNet = current
-    }
-
-    private func sampleBattery(_ s: inout Snapshot) {
-        guard let blob = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
-              let list = IOPSCopyPowerSourcesList(blob)?.takeRetainedValue() as? [CFTypeRef] else { return }
-        for source in list {
-            guard let description = IOPSGetPowerSourceDescription(blob, source)?.takeUnretainedValue() as? [String: Any] else { continue }
-            if let capacity = description["Current Capacity"] as? Int, let maximum = description["Max Capacity"] as? Int, maximum > 0 {
-                s.battery = Int((Double(capacity) / Double(maximum) * 100).rounded())
-            }
-            s.charging = description["Is Charging"] as? Bool ?? false
-            s.onPower = (description["Power Source State"] as? String) == "AC Power"
-        }
     }
 
     static func readGPU() -> Double? {

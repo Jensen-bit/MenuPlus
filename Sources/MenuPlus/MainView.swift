@@ -131,7 +131,6 @@ struct HomeView: View {
     @EnvironmentObject var monitor: SystemMonitor
     @EnvironmentObject var awake: AwakeManager
     @EnvironmentObject var cleaner: KeyboardCleaner
-    @EnvironmentObject var brightness: BrightnessManager
     @EnvironmentObject var clipboard: ClipboardStore
     @ObservedObject private var access = AccessStatus.shared
 
@@ -148,9 +147,6 @@ struct HomeView: View {
                         ringTile(value: monitor.diskFraction, color: theme.disk, title: "DISK", detail: percent(monitor.diskFraction))
                     }
                     HStack(spacing: 12) {
-                        if let battery = monitor.battery {
-                            Label("\(battery)%" + (monitor.charging ? " ⚡︎" : ""), systemImage: batteryIcon(battery))
-                        }
                         Label(formatRate(monitor.netIn), systemImage: "arrow.down")
                         Label(formatRate(monitor.netOut), systemImage: "arrow.up")
                         if let gpu = monitor.gpu { Label(percent(gpu), systemImage: "cube") }
@@ -203,21 +199,6 @@ struct HomeView: View {
                 .padding(.bottom, 4)
             }
             .card(theme, padding: 14)
-
-            if settings.showBrightness {
-                BrightnessCard(theme: theme)
-            }
-        }
-    }
-
-    private func batteryIcon(_ level: Int) -> String {
-        if monitor.charging { return "battery.100.bolt" }
-        switch level {
-        case ..<13: return "battery.0"
-        case ..<38: return "battery.25"
-        case ..<63: return "battery.50"
-        case ..<88: return "battery.75"
-        default: return "battery.100"
         }
     }
 
@@ -231,54 +212,6 @@ struct HomeView: View {
             }
         }
         .frame(maxWidth: .infinity)
-    }
-}
-
-struct BrightnessCard: View {
-    @EnvironmentObject var brightness: BrightnessManager
-    let theme: Theme
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Display Brightness")
-                .font(.system(size: 14, weight: .semibold))
-                .frame(maxWidth: .infinity)
-            if brightness.displays.isEmpty {
-                Text("No adjustable displays found.").font(.system(size: 12)).foregroundColor(theme.muted)
-            }
-            ForEach(brightness.displays) { display in
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack {
-                        Text(display.name).font(.system(size: 12, weight: .medium)).lineLimit(1)
-                        Spacer()
-                        Text(methodLabel(display.method)).font(.system(size: 10)).foregroundColor(theme.muted)
-                    }
-                    HStack(spacing: 8) {
-                        Image(systemName: "moon.fill").foregroundColor(theme.muted)
-                        Slider(value: Binding(get: { display.value }, set: { brightness.set(display, to: $0) }), in: 0...1)
-                            .tint(theme.accent)
-                        Image(systemName: "sun.max.fill").foregroundColor(theme.muted)
-                    }
-                }
-            }
-            if brightness.displays.contains(where: { $0.method == .software }) && brightness.m1ddcPath == nil && brightness.isAppleSilicon {
-                HStack(spacing: 8) {
-                    Text("For real hardware brightness on external monitors, install m1ddc:")
-                        .font(.system(size: 11)).foregroundColor(theme.muted)
-                        .fixedSize(horizontal: false, vertical: true)
-                    SubtleButton(title: "Copy command", theme: theme) { copyToClipboard("brew install m1ddc") }
-                }
-            }
-        }
-        .card(theme, padding: 14)
-    }
-
-    private func methodLabel(_ method: DisplayInfo.Method) -> String {
-        switch method {
-        case .builtIn: return "Built-in"
-        case .ddc: return "Hardware (DDC)"
-        case .software: return "Software dimming"
-        }
     }
 }
 

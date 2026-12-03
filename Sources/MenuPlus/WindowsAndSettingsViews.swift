@@ -145,7 +145,6 @@ struct SnapDiagram: View {
 
 struct SettingsView: View {
     @EnvironmentObject var settings: AppSettings
-    @EnvironmentObject var brightness: BrightnessManager
     @State private var launchAtLogin = LoginItem.enabled
     @ObservedObject private var access = AccessStatus.shared
 
@@ -169,7 +168,6 @@ struct SettingsView: View {
             VStack(spacing: 0) {
                 ToggleRow(title: "CPU % in menu bar", subtitle: "Shows live CPU next to the icon", isOn: $settings.showCPUInMenuBar, theme: theme)
                 ToggleRow(title: "Show usage rings", subtitle: "CPU, memory and disk on Home", isOn: $settings.showRings, theme: theme)
-                ToggleRow(title: "Show brightness", subtitle: "Display sliders on Home", isOn: $settings.showBrightness, theme: theme)
                 ToggleRow(title: "Launch at login", subtitle: "Start Menu+ when you log in",
                           isOn: Binding(get: { launchAtLogin }, set: { LoginItem.set($0); launchAtLogin = LoginItem.enabled }), theme: theme)
             }
@@ -222,10 +220,7 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Permissions").font(.system(size: 13, weight: .semibold))
                 StatLine(label: "Accessibility", value: access.trusted ? "Allowed" : "Not allowed", theme: theme)
-                HStack {
-                    SubtleButton(title: "Open Accessibility settings", theme: theme) { Access.prompt(); Access.openSettings() }
-                    SubtleButton(title: "Reset dimming", theme: theme) { brightness.resetSoftwareDimming(); brightness.refresh() }
-                }
+                SubtleButton(title: "Open Accessibility settings", theme: theme) { Access.prompt(); Access.openSettings() }
             }
             .card(theme)
 
