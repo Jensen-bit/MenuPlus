@@ -15,27 +15,27 @@ A native macOS menu bar app (SwiftUI + AppKit) for system stats, clipboard histo
 
 **Clipboard:** searchable history with pins, images and source app. Press **⌘⇧V** anywhere for a floating picker: ↑↓ to choose, ↩ to paste, ⌘1–9 to paste quickly. It skips passwords from password managers.
 
-**Windows:** a big **Fill screen** button (⌃⌥↩) that fills the screen without entering full-screen mode, and restores the window when pressed again. There are also ⌃⌥ shortcuts for halves, quarters, thirds, two thirds, maximize, center, next display and restore. You can set an adjustable gap between windows and save/restore whole layouts.
+**Windows:** quick ⌃⌥ keyboard shortcuts and one-click buttons to snap the front window into halves, quarters, thirds and more, move it to another display, or put it back. You can also set a gap between windows and save and restore whole layouts.
 
 **Settings:** Black or White theme with an optional see-through Glass look (adjustable from clear to solid), CPU % in the menu bar, launch at login and history size.
 
 ## Install (one command)
 
-You need macOS 13 Ventura or newer. It's written for Apple silicon, including the M6 MacBook Pro on macOS 27.
+You need an Apple silicon Mac (M1 or later) on macOS 13 Ventura or newer.
 
-1. If you've never installed developer tools, run `xcode-select --install` in Terminal and accept the prompt. Full Xcode is not needed.
+1. If you've never installed developer tools, run `xcode-select --install` in Terminal and accept the prompt. Full Xcode is not needed, but if you have it, `build.sh` uses it.
 2. Unzip this folder, open Terminal in it, and run:
 
    ```bash
    ./build.sh
    ```
 
-   It compiles the app, installs **Menu+.app** into /Applications and opens it. Look for the grid icon in your menu bar.
+   It compiles the app, installs **Menu+.app** into /Applications and opens it. Look for the CPU percentage in your menu bar.
 3. When macOS asks, allow **Accessibility** (System Settings → Privacy & Security → Accessibility). Window snapping, paste-into-app and keyboard cleaning need it. Everything else works without it.
 
 When you rebuild, `build.sh` clears the old Accessibility entry for you, because macOS treats each build as a new app. Just turn Menu+ back on when it asks.
 
 ## Notes
 
-- **Temperatures** use Apple silicon's sensor service. Intel Macs show usage stats but no temperatures.
+- **Temperatures** use Apple silicon's sensor service.
 - Everything stays on your Mac in `~/Library/Application Support/Menu+`.

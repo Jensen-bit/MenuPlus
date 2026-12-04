@@ -30,26 +30,6 @@ struct WindowsView: View {
             }
             .font(.system(size: 12))
 
-            Button {
-                if !WindowManager.shared.perform(.maximize) { message = "Couldn't move a window. Check Accessibility access." }
-            } label: {
-                HStack(spacing: 12) {
-                    Image(systemName: "arrow.up.left.and.arrow.down.right")
-                        .font(.system(size: 18, weight: .semibold))
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Fill screen").font(.system(size: 14, weight: .semibold))
-                        Text("Fills the screen without full-screen mode. Press again to restore. ⌃⌥↩")
-                            .font(.system(size: 11)).opacity(0.85)
-                    }
-                    Spacer()
-                }
-                .foregroundColor(.white)
-                .padding(12)
-                .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(theme.accent))
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-
             ForEach(groups, id: \.0) { group in
                 VStack(alignment: .leading, spacing: 6) {
                     Text(group.0).font(.system(size: 11, weight: .semibold)).foregroundColor(theme.muted)

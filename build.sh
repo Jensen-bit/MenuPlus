@@ -14,8 +14,37 @@ if ! command -v swift >/dev/null 2>&1; then
   exit 1
 fi
 
+# Prefer Xcode when it's installed, even if the Command Line Tools are the active developer tools.
+if [[ -z "${DEVELOPER_DIR:-}" && "$(xcode-select -p 2>/dev/null)" == *CommandLineTools* ]]; then
+  XCODE="$(mdfind "kMDItemCFBundleIdentifier == 'com.apple.dt.Xcode'" 2>/dev/null | head -n 1)"
+  [[ -z "$XCODE" && -d /Applications/Xcode.app ]] && XCODE="/Applications/Xcode.app"
+  [[ -n "$XCODE" ]] && export DEVELOPER_DIR="$XCODE/Contents/Developer"
+fi
+
 echo "› Compiling (first build takes a minute)…"
-swift build -c release
+mkdir -p build
+if ! swift build -c release >build/last-build.log 2>&1; then
+  # Without Xcode, the newest macOS SDK can need SwiftUI macro plugins that the Command Line
+  # Tools don't ship. Older SDKs the Command Line Tools include still work, so try those.
+  BUILT=""
+  DEV="${DEVELOPER_DIR:-$(xcode-select -p)}"
+  if [[ "$DEV" == *CommandLineTools* && -d "$DEV/SDKs" ]]; then
+    DEFAULT_SDK="$(cd "$(xcrun --show-sdk-path 2>/dev/null || echo /)" && pwd -P)"
+    for SDK in $(ls -d "$DEV"/SDKs/MacOSX[0-9]*.sdk 2>/dev/null | sort -t X -k 2 -V -r); do
+      [[ "$(cd "$SDK" && pwd -P)" == "$DEFAULT_SDK" ]] && continue
+      echo "› Retrying with $(basename "$SDK" .sdk)…"
+      if SDKROOT="$SDK" swift build -c release >>build/last-build.log 2>&1; then
+        export SDKROOT="$SDK"; BUILT=1; break
+      fi
+    done
+  fi
+  if [[ -z "$BUILT" ]]; then
+    tail -n 30 build/last-build.log
+    echo
+    echo "The build failed. Installing Xcode from the Mac App Store (and opening it once) usually fixes this."
+    exit 1
+  fi
+fi
 BIN="$(swift build -c release --show-bin-path)/MenuPlus"
 
 APP="build/Menu+.app"
@@ -46,6 +75,6 @@ tccutil reset Accessibility local.menuplus.app >/dev/null 2>&1 || true
 echo "✓ Installed to $DEST/Menu+.app"
 open "$DEST/Menu+.app"
 echo
-echo "Look for the grid icon in your menu bar."
+echo "Look for the CPU percentage in your menu bar."
 echo "When macOS asks, open System Settings → Privacy & Security → Accessibility and turn on Menu+."
 echo "Menu+ notices within a couple of seconds; no restart needed."
