@@ -17,7 +17,6 @@ struct MenuPlusApp: App {
                 .environmentObject(AwakeManager.shared)
                 .environmentObject(KeyboardCleaner.shared)
                 .environmentObject(LayoutStore.shared)
-                .environmentObject(DiskCleaner.shared)
                 .environmentObject(ProcessMonitor.shared)
                 .environmentObject(OpenAppsStore.shared)
         } label: {
@@ -35,8 +34,14 @@ struct MenuBarLabel: View {
     var body: some View {
         let icon = awake.active ? "cup.and.saucer.fill" : "square.grid.2x2.fill"
         if settings.showCPUInMenuBar {
-            Text("\(Image(systemName: icon)) \(Int((monitor.cpu * 100).rounded()))%")
-                .monospacedDigit()
+            let cpu = min(max(Int((monitor.cpu * 100).rounded()), 0), 100)
+            // Just the number, in the menu bar's own font, like the clock and battery percentage.
+            // The cup only appears while Prevent Sleep is on.
+            if awake.active {
+                Text("\(Image(systemName: "cup.and.saucer.fill")) \(cpu)%").monospacedDigit()
+            } else {
+                Text("\(cpu)%").monospacedDigit()
+            }
         } else {
             Image(systemName: icon)
         }

@@ -104,25 +104,56 @@ struct MainView: View {
             .frame(maxHeight: .infinity)
             .clipped()
 
-            HStack {
-                Button("Preferences") { select(.settings) }
-                Spacer()
-                Button("Quit") { NSApp.terminate(nil) }
-            }
-            .buttonStyle(.plain)
-            .font(.system(size: 14, weight: .medium))
-            .padding(.horizontal, 22)
-            .padding(.vertical, 12)
-            .background(Capsule().fill(theme.card))
-            .overlay(Capsule().stroke(theme.stroke, lineWidth: 1))
-            .padding(.horizontal, 12)
-            .padding(.bottom, 12)
+            QuitButton(theme: theme)
+                .padding(.horizontal, 12)
+                .padding(.bottom, 12)
         }
         .frame(width: 380, height: 660)
         .background(ThemeBackground(settings: settings))
         .foregroundColor(theme.text)
         .environment(\.colorScheme, theme.isDark ? .dark : .light)
         .background(WindowVisibilityReader())
+    }
+}
+
+struct QuitButton: View {
+    let theme: Theme
+    @State private var hovering = false
+
+    private let quitRed = Color(hex: 0xFF453A)
+
+    var body: some View {
+        Button {
+            NSApp.terminate(nil)
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "power")
+                    .font(.system(size: 13, weight: .bold))
+                Text("Quit Menu+")
+                    .font(.system(size: 13, weight: .semibold))
+                Spacer()
+                Text("⌘Q")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundColor(hovering ? .white.opacity(0.8) : theme.muted)
+            }
+            .foregroundColor(hovering ? .white : theme.text)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 11)
+            .background(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(hovering ? quitRed : theme.card)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .stroke(hovering ? quitRed : theme.stroke, lineWidth: 1)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .keyboardShortcut("q", modifiers: .command)
+        .onHover { over in
+            withAnimation(.easeOut(duration: 0.15)) { hovering = over }
+        }
     }
 }
 
@@ -133,6 +164,9 @@ struct HomeView: View {
     @EnvironmentObject var cleaner: KeyboardCleaner
     @EnvironmentObject var clipboard: ClipboardStore
     @ObservedObject private var access = AccessStatus.shared
+    @State private var hoveredRing: RingKind?
+
+    enum RingKind { case cpu, mem, disk }
 
     private let durations: [(Int, String)] = [(15, "15m"), (30, "30m"), (60, "1h"), (120, "2h"), (240, "4h"), (0, "∞")]
 
@@ -142,18 +176,22 @@ struct HomeView: View {
             if settings.showRings {
                 VStack(spacing: 10) {
                     HStack(spacing: 0) {
-                        ringTile(value: monitor.cpu, color: theme.cpu, title: "CPU", detail: percent(monitor.cpu))
-                        ringTile(value: monitor.memFraction, color: theme.mem, title: "MEM", detail: percent(monitor.memFraction))
-                        ringTile(value: monitor.diskFraction, color: theme.disk, title: "DISK", detail: percent(monitor.diskFraction))
+                        ringTile(.cpu, value: monitor.cpu, color: theme.cpu, title: "CPU", detail: percent(monitor.cpu))
+                        ringTile(.mem, value: monitor.memFraction, color: theme.mem, title: "MEM", detail: percent(monitor.memFraction))
+                        ringTile(.disk, value: monitor.diskFraction, color: theme.disk, title: "DISK", detail: percent(monitor.diskFraction))
                     }
-                    HStack(spacing: 12) {
-                        Label(formatRate(monitor.netIn), systemImage: "arrow.down")
-                        Label(formatRate(monitor.netOut), systemImage: "arrow.up")
-                        if let gpu = monitor.gpu { Label(percent(gpu), systemImage: "cube") }
+                    Divider().opacity(0.3)
+                    // Both rows share one slot so hovering swaps them in place without changing the card's height.
+                    ZStack {
+                        detailRow(for: hoveredRing ?? .cpu)
+                            .opacity(hoveredRing == nil ? 0 : 1)
+                        HStack(spacing: 0) {
+                            statTile(icon: "arrow.down", title: "DOWN", value: compactRate(monitor.netIn), color: theme.net)
+                            statTile(icon: "arrow.up", title: "UP", value: compactRate(monitor.netOut), color: theme.net)
+                            statTile(icon: "cube", title: "GPU", value: monitor.gpu.map(percent) ?? "–", color: theme.cpu)
+                        }
+                        .opacity(hoveredRing == nil ? 1 : 0)
                     }
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundColor(theme.muted)
-                    .lineLimit(1)
                 }
                 .card(theme)
             }
@@ -202,8 +240,46 @@ struct HomeView: View {
         }
     }
 
-    private func ringTile(value: Double, color: Color, title: String, detail: String) -> some View {
-        ZStack {
+    private func statTile(icon: String, title: String, value: String, color: Color) -> some View {
+        VStack(spacing: 2) {
+            Text(value)
+                .font(.system(size: 13, weight: .semibold))
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            HStack(spacing: 3) {
+                Image(systemName: icon).foregroundColor(color)
+                Text(title).foregroundColor(settings.theme.muted)
+            }
+            .font(.system(size: 9, weight: .semibold))
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    @ViewBuilder
+    private func detailRow(for ring: RingKind) -> some View {
+        let theme = settings.theme
+        HStack(spacing: 0) {
+            switch ring {
+            case .cpu:
+                statTile(icon: "person.fill", title: "USER", value: percent(monitor.cpuUser), color: theme.cpu)
+                statTile(icon: "gearshape.fill", title: "SYSTEM", value: percent(monitor.cpuSys), color: theme.cpu)
+                statTile(icon: "moon.fill", title: "IDLE", value: percent(max(1 - monitor.cpu, 0)), color: theme.muted)
+            case .mem:
+                statTile(icon: "memorychip.fill", title: "USED", value: formatBytes(monitor.memUsed), color: theme.mem)
+                statTile(icon: "circle.dashed", title: "FREE", value: formatBytes(max(monitor.memTotal - monitor.memUsed, 0)), color: theme.muted)
+                statTile(icon: "sum", title: "TOTAL", value: formatBytes(monitor.memTotal), color: theme.muted)
+            case .disk:
+                statTile(icon: "internaldrive.fill", title: "USED", value: formatBytes(monitor.diskUsed), color: theme.disk)
+                statTile(icon: "circle.dashed", title: "AVAILABLE", value: formatBytes(monitor.diskFree), color: theme.muted)
+                statTile(icon: "sum", title: "TOTAL", value: formatBytes(monitor.diskTotal), color: theme.muted)
+            }
+        }
+    }
+
+    private func ringTile(_ kind: RingKind, value: Double, color: Color, title: String, detail: String) -> some View {
+        let dimmed = hoveredRing != nil && hoveredRing != kind
+        return ZStack {
             Ring(value: value, color: color, track: settings.theme.track)
                 .frame(width: 84, height: 84)
             VStack(spacing: 1) {
@@ -211,7 +287,15 @@ struct HomeView: View {
                 Text(title).font(.system(size: 9, weight: .semibold)).foregroundColor(settings.theme.muted)
             }
         }
+        .scaleEffect(hoveredRing == kind ? 1.06 : 1)
+        .opacity(dimmed ? 0.45 : 1)
         .frame(maxWidth: .infinity)
+        .contentShape(Rectangle())
+        .onHover { over in
+            withAnimation(.easeOut(duration: 0.18)) {
+                if over { hoveredRing = kind } else if hoveredRing == kind { hoveredRing = nil }
+            }
+        }
     }
 }
 

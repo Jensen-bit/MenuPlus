@@ -20,6 +20,18 @@ func formatRate(_ bytesPerSecond: Double) -> String {
     formatBytes(bytesPerSecond) + "/s"
 }
 
+/// A short, steady-width rate like "4.2 MB/s" or "312 KB/s" (never "Zero KB/s").
+func compactRate(_ bytesPerSecond: Double) -> String {
+    var value = max(bytesPerSecond, 0) / 1000
+    var unit = "KB"
+    for next in ["MB", "GB"] where value >= 999.5 {
+        value /= 1000
+        unit = next
+    }
+    let number = value < 9.95 ? String(format: "%.1f", value) : String(format: "%.0f", value)
+    return "\(number) \(unit)/s"
+}
+
 func percent(_ value: Double) -> String {
     "\(Int((value * 100).rounded()))%"
 }

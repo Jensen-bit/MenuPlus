@@ -1,24 +1,24 @@
 import AppKit
 import SwiftUI
 
-enum MonitorTab: Hashable { case cpu, mem, net, disk, stats }
+enum MonitorTab: Hashable { case stats, cpu, mem, net, disk }
 
 struct MonitorView: View {
     @EnvironmentObject var settings: AppSettings
-    @State private var tab: MonitorTab = .cpu
+    @State private var tab: MonitorTab = .stats
 
     var body: some View {
         let theme = settings.theme
         VStack(spacing: 12) {
-            PillPicker(options: [(.cpu, "CPU"), (.mem, "Mem"), (.net, "Net"), (.disk, "Disk"), (.stats, "Stats")],
+            PillPicker(options: [(.stats, "Stats"), (.cpu, "CPU"), (.mem, "Mem"), (.net, "Net"), (.disk, "Disk")],
                        selection: $tab, theme: theme)
             Group {
                 switch tab {
+                case .stats: StatsPage()
                 case .cpu: CPUPage()
                 case .mem: MemoryPage()
                 case .net: NetworkPage()
                 case .disk: DiskPage()
-                case .stats: StatsPage()
                 }
             }
             .id(tab)
@@ -227,12 +227,11 @@ struct NetworkPage: View {
     }
 }
 
-// MARK: - Disk + cleaner
+// MARK: - Disk
 
 struct DiskPage: View {
     @EnvironmentObject var settings: AppSettings
     @EnvironmentObject var monitor: SystemMonitor
-    @EnvironmentObject var cleaner: DiskCleaner
 
     var body: some View {
         let theme = settings.theme
@@ -264,15 +263,6 @@ struct DiskPage: View {
                 }
             }
             .card(theme)
-
-            Text(cleaner.lastScan.map { "Last scan: \($0.formatted(date: .abbreviated, time: .shortened))" } ?? "Not scanned yet")
-                .font(.system(size: 12))
-                .foregroundColor(theme.muted)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 10)
-                .background(Capsule().fill(theme.card))
-
-            DiskCleanCard()
         }
     }
 
@@ -283,119 +273,6 @@ struct DiskPage: View {
         }
     }
 }
-
-struct DiskCleanCard: View {
-    @EnvironmentObject var settings: AppSettings
-    @EnvironmentObject var cleaner: DiskCleaner
-
-    var body: some View {
-        let theme = settings.theme
-        VStack(spacing: 12) {
-            switch cleaner.phase {
-            case .idle:
-                Image(systemName: "internaldrive").font(.system(size: 34)).foregroundColor(theme.muted)
-                Text("Ready to Clean").font(.system(size: 15, weight: .bold))
-                Text("Scans caches, logs, developer leftovers and large files you may not need. Nothing is removed until you review it.")
-                    .font(.system(size: 11)).foregroundColor(theme.muted).multilineTextAlignment(.center)
-                VStack(spacing: 4) {
-                    Text("What will be scanned:").font(.system(size: 11, weight: .semibold)).frame(maxWidth: .infinity, alignment: .leading)
-                    ForEach(cleaner.planned) { item in
-                        StatLine(label: item.category, value: "\(item.count) targets", theme: theme)
-                    }
-                }
-                AccentButton(title: "Scan Now", systemImage: "magnifyingglass", theme: theme) { cleaner.scan() }
-
-            case .scanning(let label):
-                ProgressView().controlSize(.small)
-                Text("Scanning…").font(.system(size: 14, weight: .semibold))
-                Text(label).font(.system(size: 11)).foregroundColor(theme.muted).lineLimit(1)
-
-            case .ready, .confirming:
-                results(theme)
-
-            case .cleaning:
-                ProgressView().controlSize(.small)
-                Text("Cleaning…").font(.system(size: 14, weight: .semibold))
-
-            case .done(let freed):
-                Image(systemName: "checkmark.seal.fill").font(.system(size: 34)).foregroundColor(theme.mem)
-                Text("Freed \(formatBytes(Double(freed)))").font(.system(size: 16, weight: .bold))
-                Text("Large files you picked are in the Trash. Some apps rebuild their caches as you use them.")
-                    .font(.system(size: 11)).foregroundColor(theme.muted).multilineTextAlignment(.center)
-                SubtleButton(title: "Done", theme: theme) { cleaner.reset() }
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .card(theme, padding: 16)
-        .onAppear { cleaner.preparePlan() }
-    }
-
-    @ViewBuilder
-    private func results(_ theme: Theme) -> some View {
-        Text("Found \(formatBytes(Double(cleaner.targets.reduce(0) { $0 + $1.size })))")
-            .font(.system(size: 15, weight: .bold))
-        VStack(spacing: 6) {
-            ForEach(DiskCleaner.categoryOrder, id: \.self) { category in
-                let items = cleaner.targets(in: category)
-                if !items.isEmpty {
-                    let allOn = items.allSatisfy(\.selected)
-                    VStack(spacing: 4) {
-                        HStack(spacing: 8) {
-                            Toggle("", isOn: Binding(get: { allOn }, set: { cleaner.setCategory(category, selected: $0) }))
-                                .labelsHidden().toggleStyle(.checkbox)
-                            Button {
-                                if cleaner.expanded.contains(category) { cleaner.expanded.remove(category) }
-                                else { cleaner.expanded.insert(category) }
-                            } label: {
-                                HStack {
-                                    Text(category).font(.system(size: 12, weight: .semibold))
-                                    Image(systemName: cleaner.expanded.contains(category) ? "chevron.down" : "chevron.right")
-                                        .font(.system(size: 9)).foregroundColor(theme.muted)
-                                    Spacer()
-                                    Text(formatBytes(Double(cleaner.selectedSize(of: category))))
-                                        .font(.system(size: 12)).monospacedDigit()
-                                }
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                        }
-                        if cleaner.expanded.contains(category) {
-                            ForEach(items) { item in
-                                HStack(spacing: 8) {
-                                    Toggle("", isOn: Binding(get: { item.selected }, set: { _ in cleaner.toggle(item.id) }))
-                                        .labelsHidden().toggleStyle(.checkbox)
-                                    Text(item.name).font(.system(size: 11)).lineLimit(1).truncationMode(.middle)
-                                    Spacer()
-                                    Text(formatBytes(Double(item.size))).font(.system(size: 11)).foregroundColor(theme.muted).monospacedDigit()
-                                }
-                                .padding(.leading, 18)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        if cleaner.phase == .confirming {
-            VStack(spacing: 8) {
-                Text("Caches, logs and the Trash you selected will be deleted for good. Large files go to the Trash.")
-                    .font(.system(size: 11)).foregroundColor(theme.muted).multilineTextAlignment(.center)
-                HStack {
-                    SubtleButton(title: "Cancel", theme: theme) { cleaner.phase = .ready }
-                    AccentButton(title: "Clean \(formatBytes(Double(cleaner.selectedSize)))", systemImage: "trash", theme: theme) { cleaner.clean() }
-                }
-            }
-        } else {
-            HStack {
-                SubtleButton(title: "Rescan", systemImage: "arrow.clockwise", theme: theme) { cleaner.scan() }
-                AccentButton(title: "Clean \(formatBytes(Double(cleaner.selectedSize)))", systemImage: "sparkles", theme: theme) {
-                    if cleaner.selectedSize > 0 { cleaner.phase = .confirming }
-                }
-            }
-        }
-    }
-}
-
-// MARK: - Stats (per-core, temperatures, GPU)
 
 struct StatsPage: View {
     @EnvironmentObject var settings: AppSettings

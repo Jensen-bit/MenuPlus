@@ -6,12 +6,12 @@ A native macOS menu bar app (SwiftUI + AppKit) for system stats, clipboard histo
 
 **Apps:** every app you have open, with its icon, window count, CPU and memory use. Click one to switch to it, hide or quit it from its row, or use Hide others / Quit others. You can sort by name, CPU or memory and search the list.
 
-**Monitor:** CPU, Mem, Net, Disk and Stats tabs.
+**Monitor:** Stats, CPU, Mem, Net and Disk tabs.
+- **Stats:** per-core graphs for every core type, including the M6's Super, Performance and Efficiency cores, CPU/GPU temperatures on Apple silicon, GPU usage, battery and SSD temperature.
 - **CPU:** usage chart and a searchable process list that folds helpers into their app. Right-click a row to quit it.
 - **Mem:** app, wired, compressed, cached and swap, plus the biggest memory users.
 - **Net:** live download/upload graphs and totals.
-- **Disk:** capacity, read/write activity and **Disk Clean**. Disk Clean scans caches, logs, browser and developer junk, the Trash and files over 500 MB, and you pick what goes.
-- **Stats:** per-core graphs for every core type, including the M6's Super, Performance and Efficiency cores, CPU/GPU temperatures on Apple silicon, GPU usage, battery and SSD temperature.
+- **Disk:** capacity and read/write activity.
 
 **Clipboard:** searchable history with pins, images and source app. Press **⌘⇧V** anywhere for a floating picker: ↑↓ to choose, ↩ to paste, ⌘1–9 to paste quickly. It skips passwords from password managers.
 
@@ -38,5 +38,4 @@ When you rebuild, `build.sh` clears the old Accessibility entry for you, because
 ## Notes
 
 - **Temperatures** use Apple silicon's sensor service. Intel Macs show usage stats but no temperatures.
-- **Disk Clean** permanently deletes the caches, logs and Trash contents you tick. Large files are moved to the Trash instead. Nothing is touched until you review the list and confirm.
 - Everything stays on your Mac in `~/Library/Application Support/Menu+`.
