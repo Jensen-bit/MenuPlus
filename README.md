@@ -24,14 +24,19 @@ A native macOS menu bar app (SwiftUI + AppKit) for system stats, clipboard histo
 You need an Apple silicon Mac (M1 or later) on macOS 13 Ventura or newer.
 
 1. If you've never installed developer tools, run `xcode-select --install` in Terminal and accept the prompt. Full Xcode is not needed, but if you have it, `build.sh` uses it.
-2. Unzip this folder, open Terminal in it, and run:
+2. Get the code. Either click **Code → Download ZIP** on GitHub and unzip it, or clone it:
+
+   ```bash
+   git clone https://github.com/Jensen-bit/MenuPlus.git
+   ```
+3. Open Terminal in the `MenuPlus` folder (`MenuPlus-main` if you downloaded the ZIP) and run:
 
    ```bash
    ./build.sh
    ```
 
    It compiles the app, installs **Menu+.app** into /Applications and opens it. Look for the CPU percentage in your menu bar.
-3. When macOS asks, allow **Accessibility** (System Settings → Privacy & Security → Accessibility). Window snapping, paste-into-app and keyboard cleaning need it. Everything else works without it.
+4. When macOS asks, allow **Accessibility** (System Settings → Privacy & Security → Accessibility). Window snapping, paste-into-app and keyboard cleaning need it. Everything else works without it.
 
 When you rebuild, `build.sh` clears the old Accessibility entry for you, because macOS treats each build as a new app. Just turn Menu+ back on when it asks.
 
@@ -39,3 +44,7 @@ When you rebuild, `build.sh` clears the old Accessibility entry for you, because
 
 - **Temperatures** use Apple silicon's sensor service.
 - Everything stays on your Mac in `~/Library/Application Support/Menu+`.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
