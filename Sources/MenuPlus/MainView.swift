@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 enum MainTab: String, CaseIterable {
-    case home, apps, monitor, clipboard, windows, settings
+    case home, monitor, apps, clipboard, windows, settings
 
     var icon: String {
         switch self {
@@ -157,6 +157,55 @@ struct QuitButton: View {
     }
 }
 
+struct ControlTile<Accessory: View>: View {
+    let title: String
+    let status: String
+    let icon: String
+    let isOn: Bool
+    let theme: Theme
+    let action: () -> Void
+    @ViewBuilder var accessory: () -> Accessory
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Button(action: action) {
+                HStack(spacing: 10) {
+                    Image(systemName: icon)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundColor(isOn ? .white : theme.text)
+                        .frame(width: 30, height: 30)
+                        .background(Circle().fill(isOn ? theme.accent : (theme.isDark ? Color.white.opacity(0.16) : Color.black.opacity(0.08))))
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(title).font(.system(size: 12, weight: .semibold))
+                        Text(status)
+                            .font(.system(size: 11))
+                            .foregroundColor(theme.muted)
+                            .monospacedDigit()
+                    }
+                    .lineLimit(1)
+                    Spacer(minLength: 0)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(title)
+            .accessibilityValue(isOn ? "On, \(status)" : "Off")
+            accessory()
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(theme.card))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(theme.stroke, lineWidth: 1))
+        .animation(.easeOut(duration: 0.15), value: isOn)
+    }
+}
+
+extension ControlTile where Accessory == EmptyView {
+    init(title: String, status: String, icon: String, isOn: Bool, theme: Theme, action: @escaping () -> Void) {
+        self.init(title: title, status: status, icon: icon, isOn: isOn, theme: theme, action: action) { EmptyView() }
+    }
+}
+
 struct HomeView: View {
     @EnvironmentObject var settings: AppSettings
     @EnvironmentObject var monitor: SystemMonitor
@@ -168,7 +217,10 @@ struct HomeView: View {
 
     enum RingKind { case cpu, mem, disk }
 
-    private let durations: [(Int, String)] = [(15, "15m"), (30, "30m"), (60, "1h"), (120, "2h"), (240, "4h"), (0, "∞")]
+    private let durations: [(minutes: Int, short: String, long: String)] = [
+        (15, "15m", "15 minutes"), (30, "30m", "30 minutes"), (60, "1h", "1 hour"),
+        (120, "2h", "2 hours"), (240, "4h", "4 hours"), (0, "∞", "Until turned off"),
+    ]
 
     var body: some View {
         let theme = settings.theme
@@ -200,44 +252,62 @@ struct HomeView: View {
                 AccessibilityBanner(theme: theme, reason: "Window snapping, paste-into-app and keyboard cleaning use it. Turn on Menu+ in the list, then come back.")
             }
 
-            VStack(spacing: 0) {
-                ToggleRow(title: "Window Manager", subtitle: settings.windowManager ? "⌃⌥ + arrows, U I J K, D F G, ↩" : "Shortcuts off",
-                          isOn: $settings.windowManager, theme: theme)
-                Divider().opacity(0.3)
-                ToggleRow(title: "Clipboard History", subtitle: settings.clipboardEnabled ? "\(clipboard.items.count) items · ⌘⇧V opens it anywhere" : "Not recording",
-                          isOn: $settings.clipboardEnabled, theme: theme)
-                Divider().opacity(0.3)
-                ToggleRow(title: "Keyboard Cleaning", subtitle: "Locks every key for \(settings.cleanSeconds)s so you can wipe it",
-                          isOn: Binding(get: { cleaner.active }, set: { $0 ? cleaner.start(seconds: settings.cleanSeconds) : cleaner.stop() }),
-                          theme: theme)
-                Divider().opacity(0.3)
-                ToggleRow(title: "Prevent Sleep", subtitle: awake.status,
-                          isOn: Binding(get: { awake.active }, set: { $0 ? awake.start(minutes: settings.awakeMinutes) : awake.stop() }),
-                          theme: theme)
-                HStack(spacing: 4) {
-                    ForEach(durations, id: \.0) { option in
-                        let minutes = option.0
-                        let label = option.1
-                        let selected = settings.awakeMinutes == minutes
-                        Button {
-                            settings.awakeMinutes = minutes
-                            awake.start(minutes: minutes)
-                        } label: {
-                            Text(label)
-                                .font(.system(size: 11, weight: .semibold))
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 4)
-                                .background(Capsule().fill(selected ? theme.accent.opacity(awake.active ? 1 : 0.45) : theme.cardStrong))
-                                .foregroundColor(selected ? .white : theme.text)
-                                .contentShape(Capsule())
-                        }
-                        .buttonStyle(.plain)
-                    }
+            // Control Center-style buttons: the round icon fills with the accent colour when on.
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                ControlTile(title: "Windows", status: settings.windowManager ? "On" : "Off",
+                            icon: "rectangle.split.2x1", isOn: settings.windowManager, theme: theme) {
+                    settings.windowManager.toggle()
                 }
-                .padding(.bottom, 4)
+                ControlTile(title: "Clipboard", status: settings.clipboardEnabled ? "\(clipboard.items.count) items" : "Off",
+                            icon: "doc.on.clipboard", isOn: settings.clipboardEnabled, theme: theme) {
+                    settings.clipboardEnabled.toggle()
+                }
+                ControlTile(title: "Clean Keys", status: cleaner.active ? "\(cleaner.remaining)s left" : "\(settings.cleanSeconds) s lock",
+                            icon: "keyboard", isOn: cleaner.active, theme: theme) {
+                    cleaner.active ? cleaner.stop() : cleaner.start(seconds: settings.cleanSeconds)
+                }
+                ControlTile(title: "Stay Awake", status: awakeStatus,
+                            icon: "cup.and.saucer", isOn: awake.active, theme: theme,
+                            action: { awake.active ? awake.stop() : awake.start(minutes: settings.awakeMinutes) }) {
+                    // Picking a time also starts Stay Awake for that long.
+                    Menu {
+                        ForEach(durations, id: \.minutes) { option in
+                            Button {
+                                settings.awakeMinutes = option.minutes
+                                awake.start(minutes: option.minutes)
+                            } label: {
+                                if settings.awakeMinutes == option.minutes {
+                                    Label(option.long, systemImage: "checkmark")
+                                } else {
+                                    Text(option.long)
+                                }
+                            }
+                        }
+                    } label: {
+                        Text(durations.first { $0.minutes == settings.awakeMinutes }?.short ?? "∞")
+                            .font(.system(size: 11, weight: .semibold))
+                    }
+                    .menuStyle(.borderlessButton)
+                    .menuIndicator(.visible)
+                    .fixedSize()
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 3)
+                    .background(Capsule().fill(Color.black.opacity(theme.isDark ? 0.28 : 0.06)))
+                    .help("How long to stay awake")
+                }
             }
-            .card(theme, padding: 14)
+
         }
+    }
+
+    /// Short Prevent Sleep status that fits a tile: "Off", "On" or "12m left".
+    private var awakeStatus: String {
+        guard awake.active else { return "Off" }
+        guard let until = awake.until else { return "On" }
+        let seconds = max(Int(until.timeIntervalSince(awake.now)), 0)
+        let h = seconds / 3600, m = (seconds % 3600) / 60
+        if h > 0 { return "\(h)h \(m)m left" }
+        return m > 0 ? "\(m)m left" : "\(seconds)s left"
     }
 
     private func statTile(icon: String, title: String, value: String, color: Color) -> some View {

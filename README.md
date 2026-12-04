@@ -2,9 +2,7 @@
 
 A native macOS menu bar app (SwiftUI + AppKit) for system stats, clipboard history, window snapping and more.
 
-**Home:** CPU / memory / disk rings, network and GPU at a glance, then toggles for Window Manager, Clipboard History, Keyboard Cleaning and Prevent Sleep (15m, 30m, 1h, 2h, 4h or until you turn it off).
-
-**Apps:** every app you have open, with its icon, window count, CPU and memory use. Click one to switch to it, hide or quit it from its row, or use Hide others / Quit others. You can sort by name, CPU or memory and search the list.
+**Home:** CPU / memory / disk rings (hover one for used, free and total), network and GPU at a glance, then Control Center-style buttons for Windows, Clipboard, Clean Keys and Stay Awake. Stay Awake's chip picks how long: 15m, 30m, 1h, 2h, 4h or until you turn it off.
 
 **Monitor:** Stats, CPU, Mem, Net and Disk tabs.
 - **Stats:** per-core graphs for every core type, including the M6's Super, Performance and Efficiency cores, CPU/GPU temperatures on Apple silicon, GPU usage, battery and SSD temperature.
@@ -12,6 +10,8 @@ A native macOS menu bar app (SwiftUI + AppKit) for system stats, clipboard histo
 - **Mem:** app, wired, compressed, cached and swap, plus the biggest memory users.
 - **Net:** live download/upload graphs and totals.
 - **Disk:** capacity and read/write activity.
+
+**Apps:** every app you have open, with its icon, window count, CPU and memory use. Click one to switch to it, hide or quit it from its row, or use Hide others / Quit others. You can sort by name, CPU or memory and search the list.
 
 **Clipboard:** searchable history with pins, images and source app. Press **⌘⇧V** anywhere for a floating picker: ↑↓ to choose, ↩ to paste, ⌘1–9 to paste quickly. It skips passwords from password managers.
 
